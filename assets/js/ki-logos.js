@@ -28,10 +28,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const statusLabel = document.getElementById('frame-status-label');
     const body = document.body;
 
-    // 0. Initialize State
-    const savedState = localStorage.getItem(STORAGE_KEY);
-    // Default to true (Frames ON)
-    let isFramesEnabled = savedState === null ? true : (savedState === 'true');
+    // 0. Initialize State : cadres allumés, sauf si le visiteur les a éteints lors d'une visite précédente
+    let isFramesEnabled = true;
+    try {
+        isFramesEnabled = localStorage.getItem(STORAGE_KEY) !== 'false';
+    } catch {
+        // Stockage refusé par le navigateur : cadres allumés, et le choix fait sur la page vaut pour elle seule
+    }
 
     // --- PHYSICS ENGINE STATE ---
     let engine = null;
@@ -61,7 +64,11 @@ document.addEventListener('DOMContentLoaded', () => {
             // Enable Gravity!
             enableGravity();
         }
-        localStorage.setItem(STORAGE_KEY, enabled);
+        try {
+            localStorage.setItem(STORAGE_KEY, enabled);
+        } catch {
+            // Stockage refusé : le choix vaut pour cette page
+        }
     }
 
     // 1. Toggle Click Listener
