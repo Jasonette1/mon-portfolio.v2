@@ -478,6 +478,8 @@ a:hover {
     text-transform: uppercase;
 }
 
+/* Sans puce, Safari ne présente plus une liste comme telle à VoiceOver, sauf dans un <nav> : hors d'un <nav>, une
+   ul.ki-list prend role="list" dans le HTML */
 .ki-list {
     list-style: none;
     padding: 0;
