@@ -133,7 +133,7 @@ Ce dépôt réunit trois sortes de contenus :
 | Logo d'Aperture Science en ASCII (`ascii.html`) | [Jamison Judd](https://archive.jamisonjudd.com/aperture-science-logo/), d'après le logo du jeu *Portal* (Valve) | Aucune licence libre indiquée par l'auteur |
 | Lain Iwakura en ASCII (`ascii.html`) | Source inconnue | Inconnue |
 | Cœur brisé en ASCII (`ascii.html`) | Source inconnue | Inconnue |
-| Fleur en ASCII d'après une image de l'anime *Aku no Hana* (`ascii.html`) | Source inconnue | Inconnue |
+| Fleur en ASCII d'après une image de l'anime *Aku no Hana* (`ascii.html` ; animée sur `perso.html`, `assets/js/fleurs_data.js`) | Source inconnue | Inconnue |
 | Logos des sites utiles (`assets/img/`) | Leurs propriétaires respectifs ; l'icône d'Ollama vient du dépôt [ollama/ollama](https://github.com/ollama/ollama) | Marques de leurs propriétaires ; icône d'Ollama sous licence MIT |
 | Miniatures des playlists YouTube (`assets/img/thumb_*.jpg`) | Les auteurs des vidéos | Droits de leurs auteurs |
 | Font Awesome Free 6.0.0 (`assets/libs/fontawesome-free-6.0.0/`, pour la Rétrospective ; l'accueil le charge encore depuis cdnjs) | [Fonticons](https://fontawesome.com/license/free) | Icônes CC BY 4.0, polices SIL OFL 1.1, code MIT ; texte joint |
