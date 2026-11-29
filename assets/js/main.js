@@ -73,18 +73,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // ---------- Mode Lite ----------
     const liteModeToggle = document.getElementById('lite-mode-toggle');
     if (liteModeToggle) {
-        if (localStorage.getItem('liteMode') === 'enabled') {
+        let savedLiteMode = null;
+        try { savedLiteMode = localStorage.getItem('liteMode'); } catch (e) { }
+        if (savedLiteMode === 'enabled') {
             rootElement.classList.add('lite-mode');
             liteModeToggle.textContent = "Mode complet";
         }
         liteModeToggle.addEventListener('click', () => {
             if (rootElement.classList.contains('lite-mode')) {
                 rootElement.classList.remove('lite-mode');
-                localStorage.setItem('liteMode', 'disabled');
+                try { localStorage.setItem('liteMode', 'disabled'); } catch (e) { }
                 liteModeToggle.textContent = "Mode Lite";
             } else {
                 rootElement.classList.add('lite-mode');
-                localStorage.setItem('liteMode', 'enabled');
+                try { localStorage.setItem('liteMode', 'enabled'); } catch (e) { }
                 liteModeToggle.textContent = "Mode complet";
             }
         });
