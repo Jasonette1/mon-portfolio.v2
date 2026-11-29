@@ -511,6 +511,12 @@ a:hover {
    la garde */
 .ki-puce-en-ligne {
     list-style: none;
+    margin-left: 2rem;
+    margin-bottom: 1rem;
+}
+
+.ki-puce-en-ligne li {
+    margin-bottom: 0.5rem;
 }
 
 .ki-puce-en-ligne li::before {
