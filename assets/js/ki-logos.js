@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let renderLoop = null;
     let runner = null;
     let fallFrozen = false; // chute figée en route par les animations éteintes
+    let lastMove = null; // chute à l'écran : instant (temps de Matter.js) et positions du dernier mouvement des logos
     let bodiesMap = new Map(); // DOM Element -> Matter Body
 
     function updateState(enabled) {
@@ -295,6 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 1. Create Engine
         engine = Engine.create();
         const world = engine.world;
+        lastMove = null;
 
         // 2. Define Boundaries (Floor and Walls)
         // We use the right column dimensions
@@ -380,9 +382,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Chute à l'écran : Matter.js avance au rythme de l'affichage, les logos suivent à chaque image. Une chute figée
-    // reprend avec le même Runner : il garde ses mesures du temps entre deux images et suit la plus courte, si bien
-    // que le temps de l'arrêt n'est pas rattrapé d'un coup
+    // Chute à l'écran : Matter.js avance au rythme de l'affichage, les logos suivent à chaque image, jusqu'à ce qu'ils
+    // soient au repos pour de bon. Une chute figée reprend avec le même Runner : il garde ses mesures du temps entre
+    // deux images et suit la plus courte, si bien que le temps de l'arrêt n'est pas rattrapé d'un coup
     function startFalling() {
         if (renderLoop) return; // déjà en train de tomber
         fallFrozen = false;
@@ -394,7 +396,31 @@ document.addEventListener('DOMContentLoaded', () => {
     function step() {
         if (!engine) return; // Stopped
         syncLogos();
+        if (atRest()) {
+            stopFalling(); // plus rien ne bouge : ni calcul ni affichage à refaire
+            return;
+        }
         renderLoop = requestAnimationFrame(step);
+    }
+
+    // Au repos pour de bon : depuis une seconde de chute (temps de Matter.js), aucun logo n'a bougé de plus d'un
+    // centième de pixel ni tourné de plus de 0,0002 radian, bien moins que ce qui se voit. Mesuré sur leurs positions
+    // et non sur la vitesse que donne Matter.js (celle du critère de settleLogos) : elle ne compte pas les petites
+    // poussées qui séparent deux logos qui se touchent, si bien qu'un tas peut encore glisser à vue alors qu'elle est
+    // presque nulle. Un tas qui glisse tout doucement, même sans fin, n'est jamais arrêté en route
+    const REST_DISTANCE = 0.01, REST_ANGLE = 0.0002, REST_TIME = 1000;
+
+    function atRest() {
+        const now = engine.timing.timestamp;
+        const bodies = [...bodiesMap.values()];
+        const still = lastMove && bodies.every((b, i) => {
+            const p = lastMove.positions[i];
+            return Math.hypot(b.position.x - p.x, b.position.y - p.y) < REST_DISTANCE &&
+                Math.abs(b.angle - p.angle) < REST_ANGLE;
+        });
+        if (still) return now - lastMove.time >= REST_TIME;
+        lastMove = { time: now, positions: bodies.map(b => ({ x: b.position.x, y: b.position.y, angle: b.angle })) };
+        return false;
     }
 
     function stopFalling() {
@@ -403,8 +429,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (runner) Matter.Runner.stop(runner);
     }
 
-    // Animations éteintes : la chute est calculée d'un trait, sans rien afficher, jusqu'à ce que tous les logos soient
-    // immobiles depuis une demi-seconde de chute (20 s au plus), puis ils sont posés à leur place finale
+    // Animations éteintes : la chute est calculée d'un trait, sans rien afficher, jusqu'à ce que la vitesse de tous les
+    // logos soit presque nulle depuis une demi-seconde de chute (20 s au plus), puis ils sont posés à leur place
+    // finale. Le tas pourrait encore glisser un peu (voir atRest) : sans effet ici, rien n'est affiché entre-temps
     const SETTLE_MAX_STEPS = 1200, SETTLE_CALM_STEPS = 30;
 
     function settleLogos() {
@@ -430,8 +457,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Animations éteintes : une chute en cours se fige, et reprend de là quand elles se rallument ; tout autre
-    // glissement des logos (retour dans les cadres, grossissement) va d'un coup à sa fin. Des logos posés d'un trait
-    // (settleLogos) ne repartent pas : au repos, ils bougeraient encore d'un rien
+    // glissement des logos (retour dans les cadres, grossissement) va d'un coup à sa fin. Des logos au repos, posés
+    // d'un trait (settleLogos) ou arrivés au bout de leur chute à l'écran, ne repartent pas : ils bougeraient encore
+    // d'un rien
     document.addEventListener('mouvementchange', () => {
         if (window.Mouvement?.reduit) {
             if (renderLoop) freezeFall();
