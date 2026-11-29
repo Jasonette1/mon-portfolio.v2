@@ -503,6 +503,19 @@ a:hover {
     /* Pixel perfect alignment */
 }
 
+/* Liste dont chaque ligne commence par « ⋮ » (Palette de couleurs de portal.html), à la place de la puce du
+   navigateur. Décoratif : les lecteurs d'écran ne le lisent pas (texte de remplacement vide, comme
+   .ki-list li::before). Sans puce, Safari ne la présente plus comme une liste à VoiceOver : role="list", dans le HTML,
+   la garde */
+.ki-puce-en-ligne {
+    list-style: none;
+}
+
+.ki-puce-en-ligne li::before {
+    content: "⋮ ";
+    content: "⋮ " / "";
+}
+
 .ki-desc {
     opacity: 0.7;
     font-size: 0.9em;
