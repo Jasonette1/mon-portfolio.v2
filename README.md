@@ -75,7 +75,7 @@ Voici un aperçu de l'organisation des fichiers sources :
 ```plaintext
 /
 ├── assets/
-│   ├── css/            # Feuilles de style (main.css, portal.css, polices.css, musee.css, galerie.css, retrospective.css)
+│   ├── css/            # Feuilles de style (main.css, portal.css, polices.css, musee.css, galerie.css, retrospective.css, coin-oublie.css)
 │   ├── js/             # Scripts principaux (main.js, portal.js, guestbook.js...)
 │   │   ├── libs/       # Bibliothèques externes hébergées (Three.js et ses compléments RectAreaLight, Matter.js, SDK Firebase)
 │   │   └── components/ # Composants modulaires du musée 3D (bureau, ordinateur de l'autel, textures)
@@ -92,6 +92,7 @@ Voici un aperçu de l'organisation des fichiers sources :
 ├── ascii.html          # Archive d'art ASCII
 ├── musee.html          # Expérience 3D interactive (Temple/Musée)
 ├── galerie.html        # Galerie (en travaux), ouverte par l'ordinateur du musée
+├── 404.html            # Page d'erreur, pour une adresse introuvable
 ├── retrospective/      # Rétrospective : frise des versions successives de l'accueil (index.html), chacune dans son dossier
 │                       # avec ses fichiers (2025-02-02-v1/ à 2025-02-11-v8/ : les huit versions de février 2025 ;
 │                       # 2025-12-26/ : décembre 2025 ; 2026-01-02/ : janvier 2026 ; 2026-10-21/ : la version actuelle)
