@@ -116,6 +116,17 @@
             outline-offset: 2px;
         }
     </style>
+
+    <!-- Visiteur déjà passé par les pages cachées sur cet appareil (marque de assets/js/passage.js) -->
+    <script>
+        try {
+            if (localStorage.getItem('perso-passage') === '1') {
+                document.write('<script src="/assets/js/coin-oublie.js"><\/script>');
+            }
+        } catch {
+            // Stockage refusé : cette page telle quelle
+        }
+    </script>
 </head>
 
 <body>

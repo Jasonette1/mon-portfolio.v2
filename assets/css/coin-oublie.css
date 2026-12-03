@@ -1,0 +1,125 @@
+@charset "UTF-8";
+/* =========================================================
+   LE COIN OUBLIÉ : l'autre visage de la page d'erreur (404.html)
+   Demandée par coin-oublie.js, seulement pour qui est déjà passé par les pages cachées : chargée, cette feuille
+   remplace la surface. Fond et teintes des pages cachées (portal.css), police PxPlus (polices.css, chargée juste
+   avant), câbles d'un gris froid, un peu hors de l'ambre.
+   ========================================================= */
+
+:root {
+    /* Repère lu par coin-oublie.js : la feuille est arrivée */
+    --coin-oublie: 1;
+
+    /* Teintes des pages cachées (portal.css) */
+    --ki-bg: #120900;
+    --ki-fg: #ffd8a3;
+    --ki-acc: #ffb000;
+    --ki-border: #a86e22;
+
+    --coin-lien: #d19a4d;
+    --cable-clair: #9aa5ab;
+    --cable-moyen: #838d93;
+    --cable-sombre: #6f7a80;
+
+    /* Grille des câbles : une case par caractère de PxPlus (8 × 16 px) */
+    --coin-ligne: 16px;
+
+    color-scheme: dark;
+    background-color: var(--ki-bg);
+    background-image: repeating-linear-gradient(0deg, rgba(255, 176, 0, .06) 0 2px, transparent 2px 4px);
+    background-attachment: fixed;
+}
+
+/* La surface ne se montre pas, même le temps que le coin se construise */
+.surface {
+    display: none;
+}
+
+body {
+    display: block;
+    padding: 0;
+    color: var(--ki-fg);
+    font: 16px / var(--coin-ligne) var(--font-PXVGA8, monospace);
+    -webkit-font-smoothing: none;
+}
+
+.coin {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: var(--coin-ligne);
+}
+
+/* Le temps que la police arrive : rien plutôt qu'un cadre vide */
+.coin--attente {
+    visibility: hidden;
+}
+
+/* ===== Câbles : décor, sous le message, jamais sous la souris ni dans une sélection ===== */
+.coin__cables {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.coin__cable {
+    position: absolute;
+    margin: 0;
+    font: inherit;
+    white-space: pre;
+}
+
+.coin__cable--clair {
+    color: var(--cable-clair);
+}
+
+.coin__cable--moyen {
+    color: var(--cable-moyen);
+}
+
+.coin__cable--sombre {
+    color: var(--cable-sombre);
+}
+
+/* ===== Le message et le lien, au milieu ===== */
+.coin__centre {
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+}
+
+.coin__message {
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px dashed var(--ki-border);
+    background-color: var(--ki-bg);
+    color: var(--ki-acc);
+    font: inherit;
+    text-align: center;
+    text-shadow: 0 0 8px rgba(255, 176, 0, .5);
+}
+
+.coin__retour {
+    position: absolute;
+    top: calc(100% + 17px);
+    left: 50%;
+    transform: translateX(-50%);
+    color: var(--coin-lien);
+    font-size: 12px;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.coin__retour:hover {
+    color: var(--ki-acc);
+}
+
+/* Focus au clavier : l'anneau ambre des pages cachées (portal.css) */
+.coin__retour:focus-visible {
+    outline: 2px solid var(--ki-acc);
+    outline-offset: 3px;
+}
