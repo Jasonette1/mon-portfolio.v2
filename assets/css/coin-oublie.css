@@ -24,6 +24,11 @@
     /* Grille des câbles : une case par caractère de PxPlus (8 × 16 px) */
     --coin-ligne: 16px;
 
+    /* Taille du message et du lien, choisie par Youen le 3 décembre 2026 (maquette : 16 et 12 px) : trois et deux fois
+       la taille de base de PxPlus (16 px), pour des pixels nets */
+    --taille-message: 48px;
+    --taille-lien: 32px;
+
     color-scheme: dark;
     background-color: var(--ki-bg);
     background-image: repeating-linear-gradient(0deg, rgba(255, 176, 0, .06) 0 2px, transparent 2px 4px);
@@ -93,25 +98,31 @@ body {
 
 .coin__message {
     margin: 0;
-    padding: 8px 14px;
-    border: 1px dashed var(--ki-border);
+    /* Marges, bord et lueur à l'échelle du texte : 8 px, 14 px, 1 px et 8 px à la taille de la maquette (16 px) */
+    padding: .5em .875em;
+    border: .0625em dashed var(--ki-border);
     background-color: var(--ki-bg);
     color: var(--ki-acc);
-    font: inherit;
+    /* Jamais plus large que la fenêtre : le message, ses marges et son bord font 7,4 fois la taille du texte */
+    font-size: min(var(--taille-message), 11.5vw);
+    line-height: 1;
     text-align: center;
-    text-shadow: 0 0 8px rgba(255, 176, 0, .5);
+    text-shadow: 0 0 .5em rgba(255, 176, 0, .5);
 }
 
 .coin__retour {
     position: absolute;
-    top: calc(100% + 17px);
+    /* 17 px sous le message à la taille de la maquette (12 px) */
+    top: calc(100% + 1.4em);
     left: 50%;
     transform: translateX(-50%);
     color: var(--coin-lien);
-    font-size: 12px;
+    /* Jamais plus large que la fenêtre : le lien fait 10,5 fois la taille du texte */
+    font-size: min(var(--taille-lien), 8.5vw);
+    line-height: 1;
     white-space: nowrap;
     text-decoration: underline;
-    text-underline-offset: 3px;
+    text-underline-offset: .25em;
 }
 
 .coin__retour:hover {
