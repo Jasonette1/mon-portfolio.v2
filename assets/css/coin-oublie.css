@@ -24,10 +24,11 @@
     /* Grille des câbles : une case par caractère de PxPlus (8 × 16 px) */
     --coin-ligne: 16px;
 
-    /* Taille du message et du lien, choisie par Youen le 3 décembre 2026 (maquette : 16 et 12 px) : trois et deux fois
-       la taille de base de PxPlus (16 px), pour des pixels nets */
+    /* Taille du message et du lien, choisies par Youen le 3 décembre 2026 (maquette : 16 et 12 px) : le message à trois
+       fois la taille de base de PxPlus (16 px), pour des pixels nets ; le lien à la taille des liens de l'index des
+       pages cachées (perso.html), vers lequel il ramène */
     --taille-message: 48px;
-    --taille-lien: 32px;
+    --taille-lien: 16px;
 
     color-scheme: dark;
     background-color: var(--ki-bg);
