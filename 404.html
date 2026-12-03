@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#B3C7D6">
+    <title>Lassiaz Youen | Cette page n'existe pas, ou plus.</title>
+
+    <!-- GitHub Pages sert cette page pour toute adresse introuvable, à n'importe quelle profondeur : chemins absolus -->
+    <!-- Icône de l'accueil, dans son fichier le plus léger (favicon.svg n'enrobe qu'une image de 512 px) -->
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/icons/favicon-96x96.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon.png">
+
+    <script>
+        // Thème de l'accueil, posé avant le premier affichage : le choix retenu sur l'accueil (clé « theme »), sinon le
+        // réglage de l'appareil
+        (() => {
+            let theme = null;
+            try {
+                theme = localStorage.getItem('theme');
+            } catch {
+                // Stockage refusé : le réglage de l'appareil
+            }
+            const sombre = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.dataset.theme = sombre ? 'dark' : 'light';
+        })();
+    </script>
+
+    <style>
+        /* Couleurs, police et formes de l'accueil d'aujourd'hui (assets/css/main.css : :root, [data-theme="dark"],
+           .section, .btn-submit), recopiées ici : la page ne dépend d'aucun autre fichier */
+        :root {
+            --fond: #F9F5F0;
+            --carte: #FFFFFF;
+            --texte: #555555;
+            --bouton: #B3C7D6;
+            --sur-bouton: #4A4A4A;
+            --bouton-survol: #D1D6B3;
+            --ombre: rgba(147, 147, 147, 0.1);
+            color-scheme: light;
+        }
+
+        :root[data-theme="dark"] {
+            --fond: #2B2B2B;
+            --carte: #3A3A3A;
+            --texte: #E0E0E0;
+            --bouton: #7A8F9E;
+            --sur-bouton: #000000;
+            --bouton-survol: #8A927F;
+            --ombre: rgba(255, 255, 255, 0.05);
+            color-scheme: dark;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            background-color: var(--fond);
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            margin: 0;
+            padding: clamp(1rem, 2vw, 1.5rem);
+            color: var(--texte);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.6;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
+        .surface {
+            max-width: 40rem;
+            padding: clamp(1.5rem, 3vw, 2rem);
+            border-radius: 12px;
+            background-color: var(--carte);
+            box-shadow: 0 2px 8px var(--ombre);
+            text-align: center;
+        }
+
+        .surface h1 {
+            margin: 0 0 clamp(1.5rem, 3vw, 2rem);
+            font-size: clamp(1.5rem, 4vw, 2.25rem);
+            line-height: 1.2;
+            /* Sur deux lignes, deux moitiés égales plutôt qu'un mot seul en bas */
+            text-wrap: balance;
+        }
+
+        .surface a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            background-color: var(--bouton);
+            color: var(--sur-bouton);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .surface a:hover {
+            background-color: var(--bouton-survol);
+        }
+
+        /* Anneau du clavier dans la couleur du texte : il se voit sur la carte comme sur le bouton */
+        .surface a:focus-visible {
+            outline: 3px solid var(--texte);
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="surface">
+        <h1>Cette page n'existe pas, ou plus.</h1>
+        <a href="/">Retour à l'accueil</a>
+    </main>
+</body>
+
+</html>
