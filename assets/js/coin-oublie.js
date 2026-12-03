@@ -106,8 +106,13 @@
 
     let calque = null; // les racines
     let centre = null; // le message et le lien
-    let animations = [];
     let taille = ''; // fenêtre des racines dessinées
+
+    // La pousse en cours : les blocs qui se remplissent, le temps écoulé (en s ; il s'arrête quand les animations sont
+    // éteintes), le temps écoulé à la dernière mise à jour montrée, la fin, l'heure de l'image précédente, l'image
+    // demandée au navigateur
+    const pousse = { blocs: [], ecoule: 0, montre: 0, fin: 0, precedent: null, image: 0 };
+    const PAS = 0.05; // une mise à jour toutes les 50 ms : la pointe d'une racine avance d'un caractère environ
 
     // ===== La grille de la fenêtre, centrée (les deux bords coupent autant), et la zone libre du milieu =====
     function grille() {
@@ -149,20 +154,25 @@
     class Toile {
         constructor(g) {
             this.g = g;
-            this.cases = new Map();
+            this.cases = new Map(); // case → [colonne, rangée, caractère, instant]
+            // Chaque caractère posé, dans l'ordre du dessin : [instant, ordre, colonne, rangée, caractère]
+            this.evenements = [];
         }
 
-        // Une case, sauf hors de la fenêtre ou dans la zone libre ; garder : ne remplace pas une case déjà prise
-        poser(c, r, ch, garder = false) {
+        // Une case, sauf hors de la fenêtre ou dans la zone libre ; t : l'instant où elle apparaît pendant la pousse ;
+        // garder : ne remplace pas une case déjà prise
+        poser(c, r, ch, t, garder = false) {
             const { C, R, caseLibre } = this.g;
             if (c < 0 || r < 0 || c >= C || r >= R || caseLibre(c, r)) return;
             const cle = `${c},${r}`;
             if (garder && this.cases.has(cle)) return;
-            this.cases.set(cle, [c, r, ch]);
+            this.cases.set(cle, [c, r, ch, t]);
+            this.evenements.push([t, this.evenements.length, c, r, ch]);
         }
 
-        // Un trait qui suit des points (en px) : un caractère par case, choisi selon la pente et la hauteur du trait
-        tracer(points) {
+        // Un trait qui suit des points (en px) : un caractère par case, choisi selon la pente et la hauteur du trait ;
+        // temps(i) : l'instant où la pointe passe au point i
+        tracer(points, temps) {
             const { cw, ox, oy } = this.g;
             const choisis = new Map();
             let mode = '';
@@ -186,9 +196,9 @@
                 const cle = `${segment}:${couche ? c : r}`;
                 const ecart = couche ? Math.abs(x - (ox + (c + 0.5) * cw)) : Math.abs(y - (oy + (r + 0.5) * LIGNE));
                 const avant = choisis.get(cle);
-                if (!avant || ecart < avant.ecart) choisis.set(cle, { y, dx, dy, c, r, ecart });
+                if (!avant || ecart < avant.ecart) choisis.set(cle, { i, y, dx, dy, c, r, ecart });
             }
-            for (const { y, dx, dy, c, r } of choisis.values()) {
+            for (const { i, y, dx, dy, c, r } of choisis.values()) {
                 const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
                 if (angle < 52) {
                     // Couché : le trait le plus proche parmi les trois hauteurs de PxPlus, dans cette rangée ou la
@@ -200,11 +210,11 @@
                             if (!meilleur || ecart < meilleur.ecart) meilleur = { k, ch, ecart };
                         }
                     }
-                    this.poser(c, meilleur.k, meilleur.ch);
+                    this.poser(c, meilleur.k, meilleur.ch, temps(i));
                 } else if (angle < 76) {
-                    this.poser(c, r, dx * dy > 0 ? '\\' : '/');
+                    this.poser(c, r, dx * dy > 0 ? '\\' : '/', temps(i));
                 } else {
-                    this.poser(c, r, '│');
+                    this.poser(c, r, '│', temps(i));
                 }
             }
         }
@@ -213,7 +223,7 @@
             return this.cases.size === 0;
         }
 
-        // Le bloc : lignes de caractères, position et taille en px dans la fenêtre
+        // Le bloc : lignes de caractères, position en px dans la fenêtre, première case, taille en cases
         bloc() {
             const cases = [...this.cases.values()];
             const c0 = Math.min(...cases.map(k => k[0]));
@@ -223,39 +233,84 @@
             const lignes = Array.from({ length: r1 - r0 + 1 }, () => Array(c1 - c0 + 1).fill(' '));
             for (const [c, r, ch] of cases) lignes[r - r0][c - c0] = ch;
             return {
-                texte: lignes.map(l => l.join('').trimEnd()).join('\n'),
+                texte: ecrireLignes(lignes),
                 x: this.g.ox + c0 * this.g.cw,
                 y: this.g.oy + r0 * LIGNE,
-                largeur: (c1 - c0 + 1) * this.g.cw,
-                hauteur: (r1 - r0 + 1) * LIGNE
+                c0, r0,
+                colonnes: c1 - c0 + 1,
+                rangees: r1 - r0 + 1
             };
         }
     }
 
-    // Pose un bloc dans le calque ; pousse : un cercle qui s'ouvre depuis son foyer (x, y dans le bloc), par pas de
-    // 10 px, de debut à fin (en secondes)
-    function afficher(b, teinte, pousse) {
+    const ecrireLignes = lignes => lignes.map(l => l.join('').trimEnd()).join('\n');
+
+    // Pose une toile dans le calque : entière, ou vide si elle doit pousser (ses caractères viendront à leur instant)
+    function afficher(toile, teinte, anime) {
+        const b = toile.bloc();
         const pre = document.createElement('pre');
         pre.className = `coin__cable coin__cable--${teinte}`;
-        pre.textContent = b.texte;
         pre.style.left = `${b.x}px`;
         pre.style.top = `${b.y}px`;
         calque.append(pre);
-        if (!pousse) return;
-        const { x, y, rayon, debut, fin } = pousse;
-        animations.push(pre.animate([
-            { clipPath: `circle(0px at ${x}px ${y}px)` },
-            { clipPath: `circle(${Math.ceil(rayon)}px at ${x}px ${y}px)` }
-        ], {
-            delay: debut * 1000,
-            duration: (fin - debut) * 1000,
-            easing: `steps(${Math.max(1, Math.round(rayon / 10))}, end)`,
-            fill: 'backwards'
-        }));
+        if (!anime) {
+            pre.textContent = b.texte;
+            return;
+        }
+        const evenements = toile.evenements.sort((e, f) => e[0] - f[0] || e[1] - f[1]);
+        pousse.blocs.push({
+            pre, b, evenements,
+            suivant: 0, // premier événement pas encore montré
+            lignes: Array.from({ length: b.rangees }, () => Array(b.colonnes).fill(' ')),
+            ordres: new Int32Array(b.rangees * b.colonnes).fill(-1) // ordre du caractère montré sur chaque case
+        });
+        pousse.fin = Math.max(pousse.fin, evenements[evenements.length - 1][0]);
+    }
+
+    // Montre tout ce qui a poussé jusqu'à l'instant t ; sur une case, le caractère posé le plus tard dans l'ordre du
+    // dessin l'emporte, pour finir exactement sur le dessin entier
+    function montrer(t) {
+        for (const bloc of pousse.blocs) {
+            const { evenements, lignes, ordres, b } = bloc;
+            let change = false;
+            while (bloc.suivant < evenements.length && evenements[bloc.suivant][0] <= t) {
+                const [, ordre, c, r, ch] = evenements[bloc.suivant++];
+                const k = (r - b.r0) * b.colonnes + (c - b.c0);
+                if (ordre < ordres[k]) continue;
+                ordres[k] = ordre;
+                lignes[r - b.r0][c - b.c0] = ch;
+                change = true;
+            }
+            if (change) bloc.pre.textContent = ecrireLignes(lignes);
+        }
+    }
+
+    // Une image sur deux ou trois, au rythme de PAS ; le temps écoulé ne compte pas les absences (onglet caché)
+    function avancer(maintenant) {
+        pousse.image = 0;
+        if (pousse.precedent !== null) pousse.ecoule += Math.min(maintenant - pousse.precedent, 100) / 1000;
+        pousse.precedent = maintenant;
+        if (pousse.ecoule >= pousse.montre + PAS || pousse.ecoule >= pousse.fin) {
+            pousse.montre = pousse.ecoule;
+            montrer(pousse.ecoule);
+        }
+        if (pousse.ecoule < pousse.fin) pousse.image = requestAnimationFrame(avancer);
+    }
+
+    function lancer() {
+        if (pousse.image || pousse.ecoule >= pousse.fin) return;
+        pousse.precedent = null;
+        pousse.image = requestAnimationFrame(avancer);
+    }
+
+    function arreter() {
+        cancelAnimationFrame(pousse.image);
+        pousse.image = 0;
     }
 
     // ===== Les racines =====
-    function racines(g, hasard, anime) {
+    // hasard : le dessin, rythme : la pousse (deux tirages à part : changer la pousse ne change pas le dessin)
+    function racines(g, hasard, rythme, anime) {
         const { W, H, cw, libre, dansLibre } = g;
         const entre = (a, b) => a + (b - a) * hasard();
         const echelle = Math.min(W, H) / 900;
@@ -278,33 +333,51 @@
             }
         }
 
-        for (const foyer of foyers) {
+        // La pousse : les coins s'éveillent l'un après l'autre, dans un ordre tiré au sort, et chaque foyer a son
+        // allure (en px par seconde : une part de la diagonale de la fenêtre, pour le même rythme sur tout écran)
+        const tours = [0, 0.35, 0.8, 1.3];
+        for (let i = tours.length - 1; i > 0; i--) {
+            const j = Math.floor(rythme() * (i + 1));
+            [tours[i], tours[j]] = [tours[j], tours[i]];
+        }
+        const diagonale = Math.hypot(W, H);
+
+        // Les instants ci-dessous comptent en secondes depuis le départ du foyer
+        for (const [k, foyer] of foyers.entries()) {
             const toile = new Toile(g);
             const coin = foyer.normale === undefined;
             const vers = coin ? Math.atan2(cy - foyer.y, cx - foyer.x) : foyer.normale;
+            // Un coin part à son tour (à quelques dixièmes de seconde près) ; la croûte, plus tard
+            const depart = coin ? 0.3 * foyer.debut + tours[k] : foyer.debut;
+            const allure = diagonale * (0.75 + 0.6 * rythme());
 
             // L'amas : une poussière qui s'épaissit vers le foyer, d'où partent les racines ; sur la croûte, étirée le
-            // long du mur
+            // long du mur ; elle se dépose grain par grain, plutôt près du foyer d'abord, tout au long de la pousse
             const rayon = (coin ? entre(40, 70) * 1.15 : entre(22, 38)) * Math.max(0.6, echelle);
             const etirement = coin ? [1.6, 1] : foyer.y === 0 || foyer.y === H ? [3, 0.8] : [1.4, 1.8];
             for (let y = foyer.y - rayon * etirement[1]; y <= foyer.y + rayon * etirement[1]; y += LIGNE) {
                 for (let x = foyer.x - rayon * etirement[0]; x <= foyer.x + rayon * etirement[0]; x += cw) {
                     const d = Math.hypot((x - foyer.x) / etirement[0], (y - foyer.y) / etirement[1]) / rayon;
                     if (d > 1 - 0.35 * hasard() || hasard() < 0.25 + 0.45 * d) continue;
-                    toile.poser(Math.floor((x - g.ox) / cw), Math.floor((y - g.oy) / LIGNE), d < 0.35 ? '▒' : '░');
+                    toile.poser(Math.floor((x - g.ox) / cw), Math.floor((y - g.oy) / LIGNE), d < 0.35 ? '▒' : '░',
+                        0.4 * d + 1.8 * rythme());
                 }
             }
 
             // Les racines : des coins, longues, vers le milieu ; de la croûte, courtes, droit devant elles (seule la
-            // première est épaisse)
+            // première est épaisse). Chacune part à son heure et pousse à sa vitesse (en px par seconde) ; la première
+            // d'un coin part aussitôt, plus vite que les autres
             const pousses = [];
             const nRacines = Math.round(coin ? entre(4, 6) + 1 : entre(3, 5));
-            const portee = Math.hypot(W, H) * (coin ? entre(0.32, 0.46) : entre(0.07, 0.15));
+            const portee = diagonale * (coin ? entre(0.32, 0.46) : entre(0.07, 0.15));
             for (let i = 0; i < nRacines; i++) {
                 const ecartement = coin ? 0.75 : 0.9;
+                const premiere = coin && i === 0;
                 pousses.push({
                     x: foyer.x, y: foyer.y, cap: vers + (hasard() - 0.5) * 2 * ecartement,
-                    reste: portee * entre(0.6, 1), epais: coin || i === 0, profondeur: 0, bruit: 0.28
+                    reste: portee * entre(0.6, 1), epais: coin || i === 0, profondeur: 0, bruit: 0.28,
+                    depart: premiere ? 0.05 * rythme() : 0.1 + 0.2 * i + 0.5 * rythme(),
+                    vitesse: allure * (coin ? (0.12 + 0.14 * rythme()) * (premiere ? 1.5 : 1) : 0.03 + 0.03 * rythme())
                 });
             }
             // Des coins, une racine qui rampe le long de chacun des deux murs, peu sinueuse
@@ -315,7 +388,10 @@
                     const recul = entre(0.5, 2) * (travers === 'y' ? LIGNE : cw * 2);
                     const x = travers === 'x' ? Math.abs(foyer.x - recul) : foyer.x;
                     const y = travers === 'y' ? Math.abs(foyer.y - recul) : foyer.y;
-                    pousses.push({ x, y, cap, reste: long * entre(0.3, 0.55), epais: true, profondeur: 2, bruit: 0.1 });
+                    pousses.push({
+                        x, y, cap, reste: long * entre(0.3, 0.55), epais: true, profondeur: 2, bruit: 0.1,
+                        depart: 0.2 + 1.2 * rythme(), vitesse: allure * (0.08 + 0.08 * rythme())
+                    });
                 }
             }
             while (pousses.length) {
@@ -342,22 +418,32 @@
                     y = ny;
                     reste -= 5;
                     points.push([x, y]);
-                    // Une ramification de temps en temps, plus courte que ce qui reste à la racine
+                    // Une ramification de temps en temps, plus courte que ce qui reste à la racine ; elle partira
+                    // quand la pointe de sa mère passera ici
                     if (p.profondeur < 3 && hasard() < (0.03 + 0.01 * p.profondeur) * 1.25) {
                         pousses.push({
                             x, y, cap: cap + (hasard() < 0.5 ? -1 : 1) * entre(0.4, 1), reste: reste * entre(0.35, 0.7),
-                            epais: false, profondeur: p.profondeur + 1, bruit: 0.28
+                            epais: false, profondeur: p.profondeur + 1, bruit: 0.28, mere: p, depuis: points.length - 1
                         });
                     }
                 }
                 if (points.length < 2) continue;
-                toile.tracer(points);
-                // Le début des racines épaisses, doublé : ║ et ═
+                if (p.mere) {
+                    p.depart = p.mere.temps(p.depuis) + 0.05 + 0.35 * rythme();
+                    p.vitesse = p.mere.vitesse * (0.55 + 0.35 * rythme());
+                }
+                // La pointe ralentit en s'éloignant de sa base
+                const duree = (points.length - 1) * 5 / p.vitesse;
+                p.temps = i => p.depart + duree * (i / (points.length - 1)) ** 1.25;
+                toile.tracer(points, p.temps);
+                // Le début des racines épaisses, doublé (║ et ═) un peu après le passage de la pointe : la racine
+                // s'épaissit
                 if (p.epais) {
                     const double = new Toile(g);
-                    double.tracer(points.slice(0, Math.max(2, Math.round(points.length * 0.45))));
-                    for (const [c, r, ch] of double.cases.values()) {
-                        toile.poser(c, r, ch === '│' ? '║' : ch === '─' ? '═' : ch);
+                    double.tracer(points.slice(0, Math.max(2, Math.round(points.length * 0.45))), p.temps);
+                    const retard = 0.4 + 0.6 * rythme();
+                    for (const [c, r, ch, t] of double.cases.values()) {
+                        toile.poser(c, r, ch === '│' ? '║' : ch === '─' ? '═' : ch, t + retard);
                     }
                 }
                 // Au bout, un poil : la racine s'effiloche
@@ -365,37 +451,37 @@
                     const [ex, ey] = points[points.length - 1];
                     const c = Math.floor((ex + Math.cos(cap) * cw - g.ox) / cw);
                     const r = Math.floor((ey + Math.sin(cap) * LIGNE - g.oy) / LIGNE);
-                    toile.poser(c, r, Math.sin(cap) > 0.3 ? ',' : Math.sin(cap) < -0.3 ? '`' : '·', true);
+                    toile.poser(c, r, Math.sin(cap) > 0.3 ? ',' : Math.sin(cap) < -0.3 ? '`' : '·',
+                        p.temps(points.length - 1) + 0.15, true);
                 }
             }
 
             if (toile.vide) continue;
-            const b = toile.bloc();
-            const fx = foyer.x - b.x;
-            const fy = foyer.y - b.y;
-            const loin = Math.max(...[[0, 0], [b.largeur, 0], [0, b.hauteur], [b.largeur, b.hauteur]]
-                .map(([x, y]) => Math.hypot(x - fx, y - fy)));
-            const fin = Math.min(DUREE, foyer.debut + entre(4.4, 6));
-            afficher(b, coin ? 'moyen' : ['clair', 'moyen', 'sombre'][Math.floor(hasard() * 3)],
-                anime && { x: fx, y: fy, rayon: loin, debut: foyer.debut, fin });
+            // Le foyer pousse 4,4 à 6 secondes au plus après son départ (7 secondes au plus depuis l'ouverture) : s'il
+            // lui en faut davantage, toute sa pousse accélère d'autant
+            const fin = Math.min(DUREE, depart + entre(4.4, 6));
+            const teinte = coin ? 'moyen' : ['clair', 'moyen', 'sombre'][Math.floor(hasard() * 3)];
+            const dernier = toile.evenements.reduce((m, e) => Math.max(m, e[0]), 0);
+            const acceleration = Math.min(1, (fin - depart) / dernier);
+            for (const e of toile.evenements) e[0] = depart + e[0] * acceleration;
+            afficher(toile, teinte, anime);
         }
     }
 
     function dessiner(anime) {
-        for (const animation of animations) animation.cancel();
-        animations = [];
+        arreter();
+        Object.assign(pousse, { blocs: [], ecoule: 0, montre: 0, fin: 0, precedent: null });
         calque.replaceChildren();
         const g = grille();
         taille = `${g.W}×${g.H}`;
-        racines(g, tirage(location.pathname), anime);
+        racines(g, tirage(location.pathname), tirage(`pousse ${location.pathname}`), anime);
+        if (anime) lancer();
     }
 
     // Animations éteintes en pleine pousse : les racines s'arrêtent sur place ; rallumées, elles repartent de là
     document.addEventListener('mouvementchange', () => {
-        for (const animation of animations) {
-            if (reduit()) animation.pause();
-            else if (animation.playState === 'paused') animation.play();
-        }
+        if (reduit()) arreter();
+        else lancer();
     });
 
     function construire() {
